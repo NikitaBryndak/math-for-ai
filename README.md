@@ -24,6 +24,8 @@ Group number to be added.
 | `task1/base.py`                      | `Layer`, the base class every layer builds on.                                                                                                              |
 | `task1/activation_functions.py`      | The activation layers for part 1b. Sigmoid, ReLU and Softmax, plus Identity for the regression output and Leaky ReLU as an extra optional function.         |
 | `task1/test_activation_functions.py` | Tests for the activation layers. They check what each layer's forward pass gives, and compare each backward pass with a numerical estimate of the gradient. |
+| `task1/dropout.py`                   | Inverted dropout for part 1c, with forward and backward passes. It only drops values during training and passes them through unchanged at test time.        |
+| `task1/test_dropout.py`              | Tests for dropout, including a gradient check of dropout chained with the activation layers.                                                                |
 
 Task 2's code and the notebooks will be added as the group finishes them.
 
@@ -62,6 +64,7 @@ To run the tests, go to the repo folder and run
 
 ```
 python task1/test_activation_functions.py
+python task1/test_dropout.py
 ```
 
 If python isn't found, use py on Windows or python3 on Mac and Linux.
