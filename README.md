@@ -14,7 +14,7 @@ Group number to be added.
 |         Name        |                            GitHub                           |
 |---------------------|-------------------------------------------------------------|
 | Nikita Bryndak      | [NikitaBryndak](https://github.com/NikitaBryndak)           |
-| Elizabeta Leontyeva | [ElizabethLeontyeva](https://github.com/ElizabethCherrie) |
+| Elizabeta Leontyeva | [ElizabethCherrie](https://github.com/ElizabethCherrie)     |
 | David Cherry        | [Daviddc04](https://github.com/Daviddc04)                   |
 | Dimitar Premyanov   | [dimitarpremyanov](https://github.com/dimitarpremyanov)     |
 
