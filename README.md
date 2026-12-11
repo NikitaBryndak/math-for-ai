@@ -11,12 +11,12 @@ Task 2 will be a deep learning model built with PyTorch.
 
 Group number to be added.
 
-|        Name         |       GitHub                                            |
-|---------------------|---------------------------------------------------------|
-| Nikita Bryndak      | *to be added*                                           |
-| Elizabeta Leontyeva | *to be added*                                           |
-| David Cherry        | *to be added*                                           |
-| Dimitar Premyanov   | [dimitarpremyanov](https://github.com/dimitarpremyanov) |
+|         Name        |                            GitHub                           |
+|---------------------|-------------------------------------------------------------|
+| Nikita Bryndak      | [NikitaBryndak](https://github.com/NikitaBryndak)           |
+| Elizabeta Leontyeva | [ElizabethLeontyeva](https://github.com/ElizabethLeontyeva) |
+| David Cherry        | [Daviddc04](https://github.com/Daviddc04)                   |
+| Dimitar Premyanov   | [dimitarpremyanov](https://github.com/dimitarpremyanov)     |
 
 ## Repository layout
 |                 Path                 |                                                                          What it is                                                                         |
