@@ -64,9 +64,9 @@ def test_sgd_finds_the_minimum_of_a_parabola():
     optimiser = SGD(lr=0.1)
     steps = 100
     for _ in range(steps):
-        grad = 2 * (w + 1) # recalculate the slope using grad
+        grad = 2 * (w + 1) # recomputed because w changes every step
         optimiser.step([(w, grad)])
-    assert np.allclose(w, 3.0, atol=1e-6)
+    assert np.allclose(w, -1.0, atol=1e-6)
 
 
 if __name__ == "__main__":
