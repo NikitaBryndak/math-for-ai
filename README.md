@@ -19,13 +19,16 @@ Group number to be added.
 | Dimitar Premyanov   | [dimitarpremyanov](https://github.com/dimitarpremyanov)     |
 
 ## Repository layout
-|                 Path                 |                                                                          What it is                                                                         |
-|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `task1/base.py`                      | `Layer`, the base class every layer builds on.                                                                                                              |
-| `task1/activation_functions.py`      | The activation layers for part 1b. Sigmoid, ReLU and Softmax, plus Identity for the regression output and Leaky ReLU as an extra optional function.         |
-| `task1/test_activation_functions.py` | Tests for the activation layers. They check what each layer's forward pass gives, and compare each backward pass with a numerical estimate of the gradient. |
-| `task1/dropout.py`                   | Inverted dropout for part 1c, with forward and backward passes. It only drops values during training and passes them through unchanged at test time.        |
-| `task1/test_dropout.py`              | Tests for dropout, including a gradient check of dropout chained with the activation layers.                                                                |
+|                   Path                   | What it is                                                                                                                                                  |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `task1/src/layers/layer.py`              | `Layer`, the base class every layer builds on.                                                                                                              |
+| `task1/src/layers/activation_functions.py` | The activation layers for part 1b. Sigmoid, ReLU and Softmax, plus Identity for the regression output and Leaky ReLU as an extra optional function.       |
+| `task1/src/layers/dropout.py`            | Inverted dropout for part 1c, with forward and backward passes. It only drops values during training and passes them through unchanged at test time.        |
+| `task1/src/optimisers/optimiser.py`      | `Optimiser`, the base class every optimiser builds on. It stores the learning rate and defines `step`.                                                      |
+| `task1/src/optimisers/sgd.py`            | Stochastic gradient descent for part 1d. Moves every parameter against its gradient, in place.                                                              |
+| `task1/tests/test_activation_functions.py` | Tests for the activation layers. They check what each layer's forward pass gives, and compare each backward pass with a numerical estimate of the gradient. |
+| `task1/tests/test_dropout.py`            | Tests for dropout, including a gradient check of dropout chained with the activation layers.                                                                |
+| `task1/tests/test_sgd.py`                | Tests for SGD. They check one step, that the update is in place, and that repeated steps find the minimum of a simple curve.                  |
 
 Task 2's code and the notebooks will be added as the group finishes them.
 
@@ -63,8 +66,9 @@ They will be listed here once they are added.
 To run the tests, go to the repo folder and run
 
 ```
-python task1/test_activation_functions.py
-python task1/test_dropout.py
+python -m task1.tests.test_activation_functions
+python -m task1.tests.test_dropout
+python -m task1.tests.test_sgd
 ```
 
 If python isn't found, use py on Windows or python3 on Mac and Linux.

@@ -1,12 +1,12 @@
 """Checks for activation_functions.py.
 
-Run from the repo folder with `python task1/test_activation_functions.py`
+Run from the repo folder with `python -m task1.tests.test_activation_functions`
 (use `py` or `python3` instead if `python` isn't found).
 """
 import numpy as np
 
-from base import Layer
-from activation_functions import Identity, LeakyReLU, ReLU, Sigmoid, Softmax
+from task1.src.layers.layer import Layer
+from task1.src.layers.activation_functions import Identity, LeakyReLU, ReLU, Sigmoid, Softmax
 
 
 # Set-up checks

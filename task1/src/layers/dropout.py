@@ -2,14 +2,14 @@
 
 import numpy as np
 
-from base import Layer
+from task1.src.layers.layer import Layer
 
 
 class Dropout(Layer):
     # Inverted dropout. p is the probability of dropping a unit.
     # Kept values are scaled by 1 / (1 - p) during training, so nothing
     # needs to change at test time.
-    
+
 
     def __init__(self, p=0.5, rng=None):
         super().__init__()

@@ -1,12 +1,12 @@
 # Checks for dropout.py.
 
-# Run from the repo folder with `python task1/test_dropout.py`
+# Run from the repo folder with `python -m task1.tests.test_dropout`
 
 import numpy as np
 
-from activation_functions import ReLU, Softmax
-from base import Layer
-from dropout import Dropout
+from task1.src.layers.activation_functions import ReLU, Softmax
+from task1.src.layers.layer import Layer
+from task1.src.layers.dropout import Dropout
 
 
 def test_dropout_builds_on_layer():

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from base import Layer
+from task1.src.layers.layer import Layer
 
 
 class Identity(Layer):
@@ -104,4 +104,3 @@ class Softmax(Layer):
         s = self.out
         g = grad_out
         return s * (g - np.sum(g * s, axis=1, keepdims=True))
-    
