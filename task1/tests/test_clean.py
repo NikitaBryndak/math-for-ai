@@ -8,8 +8,11 @@ import csv
 
 from task1.src.preprocessing.clean import (
     ABSENT,
+    BASEMENT_NUMBERS,
+    BASEMENT_WORDS,
     DATA_PATH,
     MAX_LIVING_AREA,
+    fill_basement_gaps_when_no_basement,
     fill_garage_year_when_no_garage,
     label_na_and_none_as_absent,
     load_clean_data,
@@ -144,6 +147,31 @@ def test_treat_unclear_masonry_as_absent_leaves_clear_houses_alone():
     assert labelled.equals(before)
 
 
+def test_fill_basement_gaps_when_no_basement_gives_absent_and_zeros():
+    """Check that every house with no basement has Absent and 0 in all its basement details."""
+    labelled = label_na_and_none_as_absent(RAW)
+    filled = fill_basement_gaps_when_no_basement(labelled)
+    no_basement = filled["Bsmt Qual"] == ABSENT
+    # Every basement word of a house with no basement is Absent
+    assert (filled.loc[no_basement, BASEMENT_WORDS] == ABSENT).all().all()
+    # Every basement number of a house with no basement is 0
+    assert (filled.loc[no_basement, BASEMENT_NUMBERS] == 0).all().all()
+
+
+def test_fill_basement_gaps_when_no_basement_leaves_other_houses_alone():
+    """Check that all other houses, and the table passed in, are left unchanged."""
+    labelled = label_na_and_none_as_absent(RAW)
+    before = labelled.copy()
+    filled = fill_basement_gaps_when_no_basement(labelled)
+    # Every other house either has a basement or has unknown basement details
+    other_houses = labelled["Bsmt Qual"] != ABSENT
+    columns = BASEMENT_WORDS + BASEMENT_NUMBERS
+    # Those houses keep every basement detail they had, including blanks left for a later step
+    assert filled.loc[other_houses, columns].equals(labelled.loc[other_houses, columns])
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert labelled.equals(before)
+
+
 def test_load_clean_data_runs_every_step():
     """Check that the full cleaning run gives the expected table."""
     # The large houses are gone, and PID and Order are no longer columns
@@ -159,6 +187,10 @@ def test_load_clean_data_runs_every_step():
     # Every house's veneer type and area are filled in and agree
     assert CLEAN[["Mas Vnr Type", "Mas Vnr Area"]].notna().all().all()
     assert ((CLEAN["Mas Vnr Type"] == ABSENT) == (CLEAN["Mas Vnr Area"] == 0)).all()
+    # Every house with no basement has Absent and 0 in all its basement details
+    no_basement = CLEAN["Bsmt Qual"] == ABSENT
+    assert (CLEAN.loc[no_basement, BASEMENT_WORDS] == ABSENT).all().all()
+    assert (CLEAN.loc[no_basement, BASEMENT_NUMBERS] == 0).all().all()
 
 
 if __name__ == "__main__":

@@ -8,6 +8,17 @@ DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "AmesHousing_original
 ABSENT = "Absent"
 MAX_LIVING_AREA = 4000
 
+# The basement columns, split into the ones that hold words and the ones that hold numbers
+BASEMENT_WORDS = ["Bsmt Qual", "Bsmt Cond", "Bsmt Exposure", "BsmtFin Type 1", "BsmtFin Type 2"]
+BASEMENT_NUMBERS = [
+    "BsmtFin SF 1",
+    "BsmtFin SF 2",
+    "Bsmt Unf SF",
+    "Total Bsmt SF",
+    "Bsmt Full Bath",
+    "Bsmt Half Bath",
+]
+
 
 def load_raw_data(path=DATA_PATH):
     """Load the raw Ames housing data."""
@@ -66,6 +77,21 @@ def treat_unclear_masonry_as_absent(df):
     return df
 
 
+def fill_basement_gaps_when_no_basement(df):
+    """Fill the blank basement details of houses with no basement with Absent or 0."""
+    df = df.copy()
+    # Houses with no basement were labelled Absent by label_na_and_none_as_absent,
+    # so this step has to run after it
+    no_basement = df["Bsmt Qual"] == ABSENT
+    # A house with no basement can't have basement words or areas, so any blank there
+    # is certain to be Absent or 0, and nothing has to be estimated
+    for column in BASEMENT_WORDS:
+        df.loc[no_basement & df[column].isna(), column] = ABSENT
+    for column in BASEMENT_NUMBERS:
+        df.loc[no_basement & df[column].isna(), column] = 0
+    return df
+
+
 def load_clean_data(path=DATA_PATH):
     """Load the data and run every cleaning step in order."""
     df = load_raw_data(path)
@@ -74,4 +100,5 @@ def load_clean_data(path=DATA_PATH):
     df = label_na_and_none_as_absent(df)
     df = fill_garage_year_when_no_garage(df)
     df = treat_unclear_masonry_as_absent(df)
+    df = fill_basement_gaps_when_no_basement(df)
     return df
