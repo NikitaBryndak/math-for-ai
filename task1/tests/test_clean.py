@@ -10,12 +10,12 @@ from task1.src.preprocessing.clean import (
     ABSENT,
     DATA_PATH,
     MAX_LIVING_AREA,
+    fill_garage_year_when_no_garage,
     label_na_and_none_as_absent,
     load_clean_data,
     load_raw_data,
     remove_large_houses,
     use_order_as_house_number,
-    fill_garage_year_when_no_garage
 )
 
 # Read the raw and cleaned tables once, so every test can share them
@@ -122,6 +122,8 @@ def test_load_clean_data_runs_every_step():
     assert not CLEAN.select_dtypes(exclude="number").isin(["NA", "None"]).any().any()
     # Every house with no pool area is labelled Absent in Pool QC
     assert (CLEAN["Pool QC"] == ABSENT).sum() == (CLEAN["Pool Area"] == 0).sum()
+    # Every house with no garage has a garage year
+    assert CLEAN.loc[CLEAN["Garage Type"] == ABSENT, "Garage Yr Blt"].notna().all()
 
 
 if __name__ == "__main__":

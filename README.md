@@ -43,7 +43,7 @@ to be added!
 - NumPy 1.17 or newer
 - pandas 2.0 or newer, for loading and cleaning the data
 
-Install NumPy and Pandas with
+Install NumPy and pandas with
 
 ```
 pip install numpy pandas
