@@ -15,6 +15,7 @@ from task1.src.preprocessing.clean import (
     load_raw_data,
     remove_large_houses,
     use_order_as_house_number,
+    fill_garage_year_when_no_garage
 )
 
 # Read the raw and cleaned tables once, so every test can share them
@@ -88,6 +89,27 @@ def test_label_na_and_none_as_absent_leaves_empty_cells_alone():
     assert labelled.isna().sum().sum() == RAW.isna().sum().sum()
     # The table passed in is exactly as it was, because the function works on a copy
     assert RAW.equals(before)
+
+
+def test_fill_garage_year_when_no_garage_uses_the_build_year():
+    """Check that every house with no garage gets its build year as its garage year."""
+    labelled = label_na_and_none_as_absent(RAW)
+    filled = fill_garage_year_when_no_garage(labelled)
+    no_garage = labelled["Garage Type"] == ABSENT
+    # Each house with no garage now has a garage year equal to its build year
+    assert (filled.loc[no_garage, "Garage Yr Blt"] == filled.loc[no_garage, "Year Built"]).all()
+
+
+def test_fill_garage_year_when_no_garage_leaves_houses_with_garages_alone():
+    """Check that houses with a garage, and the table passed in, are left unchanged."""
+    labelled = label_na_and_none_as_absent(RAW)
+    before = labelled.copy()
+    filled = fill_garage_year_when_no_garage(labelled)
+    has_garage = labelled["Garage Type"] != ABSENT
+    # Houses with a garage keep their garage year, including any blank ones for a later step
+    assert filled.loc[has_garage, "Garage Yr Blt"].equals(labelled.loc[has_garage, "Garage Yr Blt"])
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert labelled.equals(before)
 
 
 def test_load_clean_data_runs_every_step():

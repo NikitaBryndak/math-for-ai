@@ -42,3 +42,14 @@ def load_clean_data(path=DATA_PATH):
     df = remove_large_houses(df)
     df = label_na_and_none_as_absent(df)
     return df
+
+def fill_garage_year_when_no_garage(df):
+    """Give every house with no garage its build year as its garage year."""
+    df = df.copy()
+    # Houses with no garage were labelled Absent by label_na_and_none_as_absent,
+    # so this step has to run after it
+    no_garage = (df["Garage Type"] == ABSENT) & df["Garage Yr Blt"].isna()
+    # A blank would stop the network, and 0 would turn into a huge outlier after scaling,
+    # so the build year stands in, while Garage Type still says there's no garage
+    df.loc[no_garage, "Garage Yr Blt"] = df.loc[no_garage, "Year Built"]
+    return df
