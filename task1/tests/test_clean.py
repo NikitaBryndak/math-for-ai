@@ -15,6 +15,7 @@ from task1.src.preprocessing.clean import (
     load_clean_data,
     load_raw_data,
     remove_large_houses,
+    treat_unclear_masonry_as_absent,
     use_order_as_house_number,
 )
 
@@ -112,6 +113,37 @@ def test_fill_garage_year_when_no_garage_leaves_houses_with_garages_alone():
     assert labelled.equals(before)
 
 
+def test_treat_unclear_masonry_as_absent_makes_type_and_area_agree():
+    """Check that afterwards every house's veneer type and area agree, with no blanks left."""
+    labelled = label_na_and_none_as_absent(RAW)
+    fixed = treat_unclear_masonry_as_absent(labelled)
+    veneer_type = fixed["Mas Vnr Type"]
+    veneer_area = fixed["Mas Vnr Area"]
+    # Neither column has a blank left
+    assert veneer_type.notna().all()
+    assert veneer_area.notna().all()
+    # A house has no veneer exactly when its veneer area is 0
+    assert ((veneer_type == ABSENT) == (veneer_area == 0)).all()
+
+
+def test_treat_unclear_masonry_as_absent_leaves_clear_houses_alone():
+    """Check that houses with clear veneer details, and the table passed in, are unchanged."""
+    labelled = label_na_and_none_as_absent(RAW)
+    before = labelled.copy()
+    fixed = treat_unclear_masonry_as_absent(labelled)
+    veneer_type = labelled["Mas Vnr Type"]
+    veneer_area = labelled["Mas Vnr Area"]
+    # Clear houses either have no veneer and an area of 0, or a veneer type and an area above 0
+    no_veneer = (veneer_type == ABSENT) & (veneer_area == 0)
+    real_veneer = veneer_type.notna() & (veneer_type != ABSENT) & (veneer_area > 0)
+    clear = no_veneer | real_veneer
+    columns = ["Mas Vnr Type", "Mas Vnr Area"]
+    # Those houses keep exactly the veneer details they had
+    assert fixed.loc[clear, columns].equals(labelled.loc[clear, columns])
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert labelled.equals(before)
+
+
 def test_load_clean_data_runs_every_step():
     """Check that the full cleaning run gives the expected table."""
     # The large houses are gone, and PID and Order are no longer columns
@@ -124,6 +156,9 @@ def test_load_clean_data_runs_every_step():
     assert (CLEAN["Pool QC"] == ABSENT).sum() == (CLEAN["Pool Area"] == 0).sum()
     # Every house with no garage has a garage year
     assert CLEAN.loc[CLEAN["Garage Type"] == ABSENT, "Garage Yr Blt"].notna().all()
+    # Every house's veneer type and area are filled in and agree
+    assert CLEAN[["Mas Vnr Type", "Mas Vnr Area"]].notna().all().all()
+    assert ((CLEAN["Mas Vnr Type"] == ABSENT) == (CLEAN["Mas Vnr Area"] == 0)).all()
 
 
 if __name__ == "__main__":

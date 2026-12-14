@@ -47,6 +47,25 @@ def fill_garage_year_when_no_garage(df):
     return df
 
 
+def treat_unclear_masonry_as_absent(df):
+    """Give houses with missing or contradictory masonry veneer details no veneer."""
+    df = df.copy()
+    veneer_type = df["Mas Vnr Type"]
+    veneer_area = df["Mas Vnr Area"]
+    # Nothing recorded in at least one of the two columns
+    missing = veneer_type.isna() | veneer_area.isna()
+    # The type says there's no veneer, but an area is given
+    absent_with_area = (veneer_type == ABSENT) & (veneer_area > 0)
+    # A veneer type is given, but its area is 0
+    type_without_area = (veneer_type != ABSENT) & (veneer_area == 0)
+    # In all three cases the house keeps its place in the data but is given no veneer,
+    # because that needs no averages and treats every unclear case the same way
+    unclear = missing | absent_with_area | type_without_area
+    df.loc[unclear, "Mas Vnr Type"] = ABSENT
+    df.loc[unclear, "Mas Vnr Area"] = 0
+    return df
+
+
 def load_clean_data(path=DATA_PATH):
     """Load the data and run every cleaning step in order."""
     df = load_raw_data(path)
@@ -54,6 +73,5 @@ def load_clean_data(path=DATA_PATH):
     df = remove_large_houses(df)
     df = label_na_and_none_as_absent(df)
     df = fill_garage_year_when_no_garage(df)
+    df = treat_unclear_masonry_as_absent(df)
     return df
-
-
