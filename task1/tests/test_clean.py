@@ -1,0 +1,111 @@
+"""Tests for the cleaning steps in clean.py, Task 1 part 1a.
+
+Run from the repo folder with `python -m task1.tests.test_clean`
+(use `py` or `python3` instead if `python` isn't found).
+"""
+
+import csv
+
+from task1.src.preprocessing.clean import (
+    ABSENT,
+    DATA_PATH,
+    MAX_LIVING_AREA,
+    label_na_and_none_as_absent,
+    load_clean_data,
+    load_raw_data,
+    remove_large_houses,
+    use_order_as_house_number,
+)
+
+# Read the raw and cleaned tables once, so every test can share them
+RAW = load_raw_data()
+CLEAN = load_clean_data()
+
+# De Cock's paper says 5 houses are over 4000 square feet
+NUMBER_OF_LARGE_HOUSES = 5
+
+
+def count_in_file(column, value):
+    """Count how often a value appears in one column of the data file, read as plain text."""
+    # The csv module never turns a word into a missing value,
+    # so this count doesn't depend on the pandas settings being tested
+    with open(DATA_PATH, newline="", encoding="utf-8") as file:
+        return sum(row[column] == value for row in csv.DictReader(file))
+
+
+def test_load_raw_data_keeps_na_and_none_as_words():
+    """Check that loading keeps every NA and None from the file as words."""
+    # Pool QC has as many NA words as the plain text file does
+    assert (RAW["Pool QC"] == "NA").sum() == count_in_file("Pool QC", "NA")
+    # Mas Vnr Type has as many None words as the plain text file does
+    assert (RAW["Mas Vnr Type"] == "None").sum() == count_in_file("Mas Vnr Type", "None")
+
+
+def test_load_raw_data_only_treats_empty_cells_as_missing():
+    """Check that only empty cells count as missing and number columns stay numbers."""
+    # Lot Frontage has exactly as many gaps as the file has empty cells in that column
+    assert RAW["Lot Frontage"].isna().sum() == count_in_file("Lot Frontage", "")
+    # The column is still stored as decimal numbers rather than text
+    assert RAW["Lot Frontage"].dtype.kind == "f"
+
+
+def test_use_order_as_house_number_swaps_ids_for_row_labels():
+    """Check that PID is dropped and Order becomes the row labels."""
+    numbered = use_order_as_house_number(RAW)
+    # Neither ID is left as a column the network could see
+    assert "PID" not in numbered.columns
+    assert "Order" not in numbered.columns
+    # The row labels are exactly the Order numbers, in the same order as the file
+    assert list(numbered.index) == list(RAW["Order"])
+    # Every house number appears once, so each number finds exactly one house
+    assert numbered.index.is_unique
+
+
+def test_remove_large_houses_drops_the_five_largest():
+    """Check that the houses over 4000 square feet are removed and nothing else."""
+    smaller = remove_large_houses(RAW)
+    # Exactly the 5 large houses from De Cock's paper are gone
+    assert len(smaller) == len(RAW) - NUMBER_OF_LARGE_HOUSES
+    # No house left is over the limit
+    assert smaller["Gr Liv Area"].max() <= MAX_LIVING_AREA
+
+
+def test_label_na_and_none_as_absent_replaces_both_words():
+    """Check that every NA and None in the text columns becomes Absent."""
+    labelled = label_na_and_none_as_absent(RAW)
+    text = labelled.select_dtypes(exclude="number")
+    # Neither word is left in any text column
+    assert not text.isin(["NA", "None"]).any().any()
+    # Every NA in Pool QC became Absent, so the two counts match
+    assert (labelled["Pool QC"] == ABSENT).sum() == (RAW["Pool QC"] == "NA").sum()
+
+
+def test_label_na_and_none_as_absent_leaves_empty_cells_alone():
+    """Check that relabelling leaves the empty cells, and the table passed in, unchanged."""
+    before = RAW.copy()
+    labelled = label_na_and_none_as_absent(RAW)
+    # The same number of empty cells before and after
+    assert labelled.isna().sum().sum() == RAW.isna().sum().sum()
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert RAW.equals(before)
+
+
+def test_load_clean_data_runs_every_step():
+    """Check that the full cleaning run gives the expected table."""
+    # The large houses are gone, and PID and Order are no longer columns
+    assert CLEAN.shape == (len(RAW) - NUMBER_OF_LARGE_HOUSES, RAW.shape[1] - 2)
+    assert CLEAN.index.name == "Order"
+    # No house is over the limit, and the words NA and None have been relabelled
+    assert CLEAN["Gr Liv Area"].max() <= MAX_LIVING_AREA
+    assert not CLEAN.select_dtypes(exclude="number").isin(["NA", "None"]).any().any()
+    # Every house with no pool area is labelled Absent in Pool QC
+    assert (CLEAN["Pool QC"] == ABSENT).sum() == (CLEAN["Pool Area"] == 0).sum()
+
+
+if __name__ == "__main__":
+    # Run every test in file order when this file is run directly, without pytest
+    tests = [f for name, f in list(globals().items()) if name.startswith("test_")]
+    for test in tests:
+        test()
+        print(f"passed: {test.__name__}")
+    print(f"All {len(tests)} checks passed.")
