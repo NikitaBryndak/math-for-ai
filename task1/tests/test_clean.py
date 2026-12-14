@@ -11,12 +11,14 @@ from task1.src.preprocessing.clean import (
     BASEMENT_NUMBERS,
     BASEMENT_WORDS,
     DATA_PATH,
+    GARAGE_WORDS,
     MAX_LIVING_AREA,
     fill_basement_gaps_when_no_basement,
     fill_garage_year_when_no_garage,
     label_na_and_none_as_absent,
     load_clean_data,
     load_raw_data,
+    mark_absent_garage_details_as_unknown,
     remove_large_houses,
     treat_unclear_masonry_as_absent,
     use_order_as_house_number,
@@ -172,6 +174,35 @@ def test_fill_basement_gaps_when_no_basement_leaves_other_houses_alone():
     assert labelled.equals(before)
 
 
+def test_mark_absent_garage_details_as_unknown_removes_the_contradictions():
+    """Check that no house with a garage has a garage detail saying Absent afterwards."""
+    labelled = label_na_and_none_as_absent(RAW)
+    marked = mark_absent_garage_details_as_unknown(labelled)
+    has_garage = marked["Garage Type"] != ABSENT
+    # Absent never appears in the garage details of a house that has a garage
+    assert not (marked.loc[has_garage, GARAGE_WORDS] == ABSENT).any().any()
+
+
+def test_mark_absent_garage_details_as_unknown_changes_nothing_else():
+    """Check that only Absent details can change, only to blank, and the table passed in is kept."""
+    labelled = label_na_and_none_as_absent(RAW)
+    before = labelled.copy()
+    marked = mark_absent_garage_details_as_unknown(labelled)
+    was = labelled[GARAGE_WORDS]
+    now = marked[GARAGE_WORDS]
+    # Every detail that wasn't Absent is exactly as it was, including blanks left for later
+    not_absent = was != ABSENT
+    assert now[not_absent].equals(was[not_absent])
+    # Every detail that was Absent is either still Absent or now blank
+    was_absent = now[was == ABSENT]
+    assert (was_absent.isna() | (was_absent == ABSENT)).all().all()
+    # Houses with no garage still say Absent in every garage detail
+    no_garage = labelled["Garage Type"] == ABSENT
+    assert (now.loc[no_garage] == ABSENT).all().all()
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert labelled.equals(before)
+
+
 def test_load_clean_data_runs_every_step():
     """Check that the full cleaning run gives the expected table."""
     # The large houses are gone, and PID and Order are no longer columns
@@ -191,6 +222,9 @@ def test_load_clean_data_runs_every_step():
     no_basement = CLEAN["Bsmt Qual"] == ABSENT
     assert (CLEAN.loc[no_basement, BASEMENT_WORDS] == ABSENT).all().all()
     assert (CLEAN.loc[no_basement, BASEMENT_NUMBERS] == 0).all().all()
+    # No house with a garage has a garage detail saying Absent
+    has_garage = CLEAN["Garage Type"] != ABSENT
+    assert not (CLEAN.loc[has_garage, GARAGE_WORDS] == ABSENT).any().any()
 
 
 if __name__ == "__main__":

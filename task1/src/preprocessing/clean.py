@@ -19,6 +19,9 @@ BASEMENT_NUMBERS = [
     "Bsmt Half Bath",
 ]
 
+# The garage columns that hold words, apart from Garage Type itself
+GARAGE_WORDS = ["Garage Finish", "Garage Qual", "Garage Cond"]
+
 
 def load_raw_data(path=DATA_PATH):
     """Load the raw Ames housing data."""
@@ -92,6 +95,18 @@ def fill_basement_gaps_when_no_basement(df):
     return df
 
 
+def mark_absent_garage_details_as_unknown(df):
+    """Blank out garage details that say Absent on houses that do have a garage."""
+    df = df.copy()
+    # A house has a garage when its Garage Type is anything other than Absent
+    has_garage = df["Garage Type"] != ABSENT
+    # Absent there contradicts the garage being there, so the detail is really unknown,
+    # and mask turns it into a blank to be estimated after the split with the other real gaps
+    for column in GARAGE_WORDS:
+        df[column] = df[column].mask(has_garage & (df[column] == ABSENT))
+    return df
+
+
 def load_clean_data(path=DATA_PATH):
     """Load the data and run every cleaning step in order."""
     df = load_raw_data(path)
@@ -101,4 +116,5 @@ def load_clean_data(path=DATA_PATH):
     df = fill_garage_year_when_no_garage(df)
     df = treat_unclear_masonry_as_absent(df)
     df = fill_basement_gaps_when_no_basement(df)
+    df = mark_absent_garage_details_as_unknown(df)
     return df
