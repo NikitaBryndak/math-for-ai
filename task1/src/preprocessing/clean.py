@@ -35,14 +35,6 @@ def label_na_and_none_as_absent(df):
     return df
 
 
-def load_clean_data(path=DATA_PATH):
-    """Load the data and run every cleaning step in order."""
-    df = load_raw_data(path)
-    df = use_order_as_house_number(df)
-    df = remove_large_houses(df)
-    df = label_na_and_none_as_absent(df)
-    return df
-
 def fill_garage_year_when_no_garage(df):
     """Give every house with no garage its build year as its garage year."""
     df = df.copy()
@@ -53,3 +45,15 @@ def fill_garage_year_when_no_garage(df):
     # so the build year stands in, while Garage Type still says there's no garage
     df.loc[no_garage, "Garage Yr Blt"] = df.loc[no_garage, "Year Built"]
     return df
+
+
+def load_clean_data(path=DATA_PATH):
+    """Load the data and run every cleaning step in order."""
+    df = load_raw_data(path)
+    df = use_order_as_house_number(df)
+    df = remove_large_houses(df)
+    df = label_na_and_none_as_absent(df)
+    df = fill_garage_year_when_no_garage(df)
+    return df
+
+
