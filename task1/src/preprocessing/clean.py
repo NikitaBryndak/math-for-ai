@@ -22,6 +22,12 @@ BASEMENT_NUMBERS = [
 # The garage columns that hold words, apart from Garage Type itself
 GARAGE_WORDS = ["Garage Finish", "Garage Qual", "Garage Cond"]
 
+# The data covers house sales from 2006 to 2010, so no building date can be later than 2010
+LAST_YEAR_IN_DATA = 2010
+
+# Exterior 2nd spells three materials differently from Exterior 1st and the data documentation
+EXTERIOR_2ND_SPELLINGS = {"Brk Cmn": "BrkComm", "CmentBd": "CemntBd", "Wd Shng": "WdShing"}
+
 
 def load_raw_data(path=DATA_PATH):
     """Load the raw Ames housing data."""
@@ -107,6 +113,37 @@ def mark_absent_garage_details_as_unknown(df):
     return df
 
 
+def fix_remodel_years_before_building(df):
+    """Give any house remodelled before it was built its build year as its remodel year."""
+    df = df.copy()
+    # A house can't be remodelled before it's built, and the data uses the build year
+    # as the remodel year when there was no remodel, so that's the safest correction
+    too_early = df["Year Remod/Add"] < df["Year Built"]
+    df.loc[too_early, "Year Remod/Add"] = df.loc[too_early, "Year Built"]
+    return df
+
+
+def fix_garage_years_after_the_data(df):
+    """Replace any garage year later than the data's last year with the house's remodel year."""
+    df = df.copy()
+    # Nothing in the data was built after its last year, so a later garage year is a typo.
+    # The limit isn't the sale year, because partial sales were sold before being finished,
+    # so their building dates can come after the sale
+    impossible = df["Garage Yr Blt"] > LAST_YEAR_IN_DATA
+    # The remodel year is the latest building work on record for the house,
+    # so it's the closest real date to use instead
+    df.loc[impossible, "Garage Yr Blt"] = df.loc[impossible, "Year Remod/Add"]
+    return df
+
+
+def match_exterior_2nd_spellings(df):
+    """Spell the materials in Exterior 2nd the same way as in Exterior 1st."""
+    df = df.copy()
+    # The same material spelled two ways would look like two different materials
+    df["Exterior 2nd"] = df["Exterior 2nd"].replace(EXTERIOR_2ND_SPELLINGS)
+    return df
+
+
 def load_clean_data(path=DATA_PATH):
     """Load the data and run every cleaning step in order."""
     df = load_raw_data(path)
@@ -117,4 +154,8 @@ def load_clean_data(path=DATA_PATH):
     df = treat_unclear_masonry_as_absent(df)
     df = fill_basement_gaps_when_no_basement(df)
     df = mark_absent_garage_details_as_unknown(df)
+    # Remodel years are fixed before garage years, because the garage fix uses them
+    df = fix_remodel_years_before_building(df)
+    df = fix_garage_years_after_the_data(df)
+    df = match_exterior_2nd_spellings(df)
     return df

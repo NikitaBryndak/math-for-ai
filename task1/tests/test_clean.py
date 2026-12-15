@@ -11,14 +11,19 @@ from task1.src.preprocessing.clean import (
     BASEMENT_NUMBERS,
     BASEMENT_WORDS,
     DATA_PATH,
+    EXTERIOR_2ND_SPELLINGS,
     GARAGE_WORDS,
+    LAST_YEAR_IN_DATA,
     MAX_LIVING_AREA,
     fill_basement_gaps_when_no_basement,
     fill_garage_year_when_no_garage,
+    fix_garage_years_after_the_data,
+    fix_remodel_years_before_building,
     label_na_and_none_as_absent,
     load_clean_data,
     load_raw_data,
     mark_absent_garage_details_as_unknown,
+    match_exterior_2nd_spellings,
     remove_large_houses,
     treat_unclear_masonry_as_absent,
     use_order_as_house_number,
@@ -203,6 +208,51 @@ def test_mark_absent_garage_details_as_unknown_changes_nothing_else():
     assert labelled.equals(before)
 
 
+def test_fix_remodel_years_before_building_uses_the_build_year():
+    """Check that no remodel year is left before the build year, and nothing else changes."""
+    before = RAW.copy()
+    fixed = fix_remodel_years_before_building(RAW)
+    # Every remodel year is now the build year or later
+    assert (fixed["Year Remod/Add"] >= fixed["Year Built"]).all()
+    # Houses whose remodel year was already possible keep it
+    was_fine = RAW["Year Remod/Add"] >= RAW["Year Built"]
+    assert fixed.loc[was_fine, "Year Remod/Add"].equals(RAW.loc[was_fine, "Year Remod/Add"])
+    # The corrected houses now have their build year as their remodel year
+    assert (fixed.loc[~was_fine, "Year Remod/Add"] == RAW.loc[~was_fine, "Year Built"]).all()
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert RAW.equals(before)
+
+
+def test_fix_garage_years_after_the_data_uses_the_remodel_year():
+    """Check that no garage year is left after the data's last year, and nothing else changes."""
+    before = RAW.copy()
+    fixed = fix_garage_years_after_the_data(RAW)
+    # The last year in the data really is the latest year any house was sold
+    assert RAW["Yr Sold"].max() == LAST_YEAR_IN_DATA
+    # No garage year is later than the last year the data covers
+    assert not (fixed["Garage Yr Blt"] > LAST_YEAR_IN_DATA).any()
+    # Houses whose garage year was possible, or blank, keep it
+    was_fine = ~(RAW["Garage Yr Blt"] > LAST_YEAR_IN_DATA)
+    assert fixed.loc[was_fine, "Garage Yr Blt"].equals(RAW.loc[was_fine, "Garage Yr Blt"])
+    # The corrected houses now have their remodel year as their garage year
+    assert (fixed.loc[~was_fine, "Garage Yr Blt"] == RAW.loc[~was_fine, "Year Remod/Add"]).all()
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert RAW.equals(before)
+
+
+def test_match_exterior_2nd_spellings_uses_the_exterior_1st_spellings():
+    """Check that Exterior 2nd only uses spellings from Exterior 1st, apart from Other."""
+    before = RAW.copy()
+    fixed = match_exterior_2nd_spellings(RAW)
+    # Other is a real material code, and in this data it only appears in Exterior 2nd
+    assert set(fixed["Exterior 2nd"]) - set(fixed["Exterior 1st"]) == {"Other"}
+    # Values that weren't misspelled are unchanged
+    kept = ~RAW["Exterior 2nd"].isin(list(EXTERIOR_2ND_SPELLINGS))
+    assert fixed.loc[kept, "Exterior 2nd"].equals(RAW.loc[kept, "Exterior 2nd"])
+    # The table passed in is exactly as it was, because the function works on a copy
+    assert RAW.equals(before)
+
+
 def test_load_clean_data_runs_every_step():
     """Check that the full cleaning run gives the expected table."""
     # The large houses are gone, and PID and Order are no longer columns
@@ -225,6 +275,11 @@ def test_load_clean_data_runs_every_step():
     # No house with a garage has a garage detail saying Absent
     has_garage = CLEAN["Garage Type"] != ABSENT
     assert not (CLEAN.loc[has_garage, GARAGE_WORDS] == ABSENT).any().any()
+    # No remodel year is before the build year, and no garage year is after the data's last year
+    assert (CLEAN["Year Remod/Add"] >= CLEAN["Year Built"]).all()
+    assert not (CLEAN["Garage Yr Blt"] > LAST_YEAR_IN_DATA).any()
+    # Exterior 2nd uses the same spellings as Exterior 1st, apart from Other
+    assert set(CLEAN["Exterior 2nd"]) - set(CLEAN["Exterior 1st"]) == {"Other"}
 
 
 if __name__ == "__main__":
