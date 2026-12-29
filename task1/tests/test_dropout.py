@@ -60,6 +60,23 @@ def test_backward_uses_the_same_mask_as_forward():
     assert np.allclose(grad[~dropped], 1.0 / (1 - p))
 
 
+def test_each_training_pass_uses_a_new_mask():
+    x = np.ones((20, 10))
+    layer = Dropout(p=0.5, rng=np.random.default_rng(12))
+    first = layer.forward(x, training=True)
+    second = layer.forward(x, training=True)
+    assert not np.array_equal(first, second)
+
+
+def test_inference_clears_the_training_mask():
+    x = np.ones((4, 5))
+    layer = Dropout(p=0.5, rng=np.random.default_rng(13))
+    layer.forward(x, training=True)
+    layer.forward(x, training=False)
+    g = np.ones_like(x)
+    assert np.array_equal(layer.backward(g), g)
+
+
 def numerical_grad(loss, x, h=1e-6):
     """Central-difference estimate of d(loss)/dx."""
     grad = np.zeros_like(x)
